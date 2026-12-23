@@ -12,9 +12,17 @@ Players outside your home network need a reachable public IPv4 address and UDP p
 
 ![Home server access from the internet. Direct game traffic goes to the router's public IPv4 and is forwarded to the private game entry. With Playit.gg or another UDP relay, a local agent opens an outbound tunnel and delivers game packets to the same private entry.](https://raw.githubusercontent.com/astroneer-cluster/.github/main/profile/assets/home-server-network.png)
 
-- **Router port forwarding.** With a reachable public WAN IPv4, forward the game's assigned UDP port (commonly `8777/UDP`) to a stable LAN address and allow it through the router and host firewalls. For Compose, target the host's published game port. For Kubernetes, target the LAN-reachable UDP ingress that leads to the relay Service. A home router rule alone cannot open an upstream CGNAT mapping. [Router port forwarding guide](https://www.tp-link.com/uk/support/faq/785/)
-- **Playit.gg tunnel.** The project provides a Playit.gg integration for K3s. A local agent opens an outbound connection, and players use the public IPv4 and UDP port assigned by Playit. Point the tunnel at the private game origin. In the project's Playit profile, use the assigned UDP port throughout the route and advertise that endpoint in PlayFab. This route works without inbound port forwarding on the home router. [Playit.gg](https://playit.gg/)
-- **Other UDP tunnels.** A public VPS with a UDP-capable reverse proxy such as frp can provide the public endpoint. Verify that game packets and replies follow the same public IPv4 and UDP port, then test PlayFab registration and a Steam join from outside the LAN. Keep management and RCON on their separate access paths. [frp UDP documentation](https://gofrp.org/en/docs/features/tcp-udp/)
+**Router port forwarding.** With a reachable public WAN IPv4, forward the game's assigned UDP port (commonly `8777/UDP`) to a stable LAN address and allow it through the router and host firewalls. For Compose, target the host's published game port. For Kubernetes, target the LAN-reachable UDP ingress that leads to the relay Service. A home router rule alone cannot open an upstream CGNAT mapping. [Router port forwarding guide](https://www.tp-link.com/uk/support/faq/785/)
+
+### UDP tunnel with Playit.gg
+
+![The Steam client exchanges game traffic with a public UDP relay. A local agent opens an outbound tunnel to that relay and forwards UDP to the private game origin.](https://raw.githubusercontent.com/astroneer-cluster/.github/main/profile/assets/udp-tunnel-flow.png)
+
+1. Run the Playit agent where it can reach the private game endpoint. The agent opens the outbound tunnel without an inbound port-forwarding rule on the home router. [Playit.gg](https://playit.gg/)
+2. Create a **UDP** tunnel and set its origin to the Compose host's published game port or the K3s relay Service's private IPv4 and UDP port. With the project's K3s Playit profile, use the allocated UDP port throughout the route and advertise the public IPv4 and port in PlayFab.
+3. Share the tunnel's public IPv4 and UDP port with players. Test a Steam join from outside the home network.
+
+A public VPS running a UDP reverse proxy such as frp can provide the same public-to-private path. Keep management and RCON on separate access paths. [frp UDP documentation](https://gofrp.org/en/docs/features/tcp-udp/)
 
 Single-node K3s Playit v2 validation covered two worlds receiving external UDP and registering in PlayFab. It also verified a Steam rejoin and restored gameplay progress after replacing one world's Pod on its original PVC.
 
