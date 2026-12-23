@@ -19,7 +19,7 @@ Players outside your home network need a reachable public IPv4 address and UDP p
 > [!WARNING]
 > **The IPv4 address and UDP port advertised to PlayFab must exactly match the tunnel provider's public endpoint.** Use the provider's assigned public IPv4 and public UDP port. The LAN IP or Kubernetes ClusterIP belongs in the tunnel's private origin settings. A mismatch can cause Steam joins to fail even when the tunnel is online.
 >
-> If Playit assigns `192.0.2.55:35769` over UDP, advertise that exact IPv4 and port to PlayFab. In the project's K3s Playit profile, also use the assigned UDP port at every hop from the tunnel origin through the game listener.
+> For a public tunnel endpoint of `147.185.221.217:6644`, advertise `147.185.221.217` and UDP port `6644` to PlayFab. Use the values assigned in your own tunnel dashboard. In the project's K3s Playit profile, also use that UDP port at every hop from the tunnel origin through the game listener. [Playit public endpoint example](https://playit.gg/support/unturned-dedicated-server-windows/#join-through-playit)
 
 ![The Steam client exchanges game traffic with a public UDP relay. A local agent opens an outbound tunnel to that relay and forwards UDP to the private game origin.](https://raw.githubusercontent.com/astroneer-cluster/.github/main/profile/assets/udp-tunnel-flow.png)
 
