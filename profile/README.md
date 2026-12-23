@@ -51,11 +51,18 @@ The project ships K3s manifests. The MicroK8s 1.35+ column shows how to adapt th
 - **Game UDP.** The relay Services are private by default. For external players, configure a site UDP load balancer and allow its traffic in the relay NetworkPolicy. Use one IP per world when each uses UDP 8777, or assign distinct ports on a shared IP. For separate IPs on the same K3s node and UDP port, use a controller that supports separate virtual IPs, such as MetalLB in place of ServiceLB. [K3s ServiceLB](https://docs.k3s.io/networking/networking-services#service-load-balancer) · [MicroK8s MetalLB add-on](https://canonical.com/microk8s/docs/addon-metallb)
 - **World storage.** Use `local-path` on K3s or select `microk8s-hostpath` on MicroK8s for single-node storage. These StorageClasses bind world data to a node. Use replicated CSI storage if worlds need to move between nodes. [K3s storage](https://docs.k3s.io/add-ons/storage) · [MicroK8s hostpath storage](https://canonical.com/microk8s/docs/addon-hostpath-storage)
 
+### Multi-node world storage
+
+The project’s multi-node overlay requests `astro-worlds` for each world PVC. The site operator supplies that StorageClass and chooses its replicated CSI backend.
+
+- **K3s and Longhorn.** The project used Longhorn 1.13.1 with the V1 engine in an isolated two-VM K3s lab. After a graceful shutdown, the same test PVC reattached on the other node and the replacement Pod read the original data. Game-node failure, blocking writes from the old node during a fault, and restoring an off-cluster backup remain open checks. Longhorn is installed separately in `longhorn-system`. [K3s Longhorn setup](https://docs.k3s.io/add-ons/storage#setting-up-longhorn)
+- **MicroK8s and OpenEBS.** Canonical provides OpenEBS Mayastor as an optional replicated-storage add-on in the `mayastor` namespace. For this project, Mayastor is an option to evaluate for `astro-worlds`, with integration and recovery testing still pending. OpenEBS LocalPV volumes stay on one node. [MicroK8s Mayastor add-on](https://canonical.com/microk8s/docs/addon-mayastor) · [OpenEBS storage modes](https://openebs.io/docs/)
+
 ## IDC game hosting on Kubernetes
 
 The IDC reference design spreads game workers, management services, and storage across racks. Each world runs as one StatefulSet with at most one active game Pod. Hosting more worlds means adding worker capacity and reserving more UDP endpoints. The project ships a multi-node K3s starting overlay that expects a site-provided `astro-worlds` StorageClass. Its management overlay deploys one API replica and one controller. The topology below shows the infrastructure needed to move toward a highly available IDC deployment.
 
-![IDC game hosting across racks. Restricted HTTPS reaches management API replicas. Public game UDP enters through the filtered IDC edge and load balancer. One router Lease holder scales game workloads. Each world has one game Pod and a retained PVC on replicated CSI storage.](https://raw.githubusercontent.com/astroneer-cluster/.github/main/profile/assets/idc-kubernetes-hosting.png)
+![IDC game hosting across racks. Restricted HTTPS reaches management API replicas. Public game UDP enters through the filtered IDC edge and load balancer. One router Lease holder scales game workloads. Each world has one game Pod and a retained PVC using the site-provided astro-worlds StorageClass. Longhorn is the K3s lab baseline, with OpenEBS Mayastor listed as an option to evaluate.](https://raw.githubusercontent.com/astroneer-cluster/.github/main/profile/assets/idc-kubernetes-hosting.png?v=2)
 
 | Area | IDC design and validation |
 | --- | --- |
