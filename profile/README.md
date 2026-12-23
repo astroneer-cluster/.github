@@ -4,7 +4,7 @@ Self-host ASTRONEER dedicated servers on Linux. Astroneer Cluster combines a Win
 
 ## Get started
 
-[Follow the Astro Game Server setup guide](https://github.com/astroneer-cluster/astro-game-server) to run the dedicated server on a Linux host. The public launcher is based on [AstroTuxLauncher](https://github.com/birdhimself/AstroTuxLauncher) and retains its [GPL-3.0 license](https://github.com/astroneer-cluster/astro-game-server/blob/main/LICENSE).
+[Follow the Astro Game Server setup guide](https://github.com/astroneer-cluster/astro-game-server) to run the dedicated server on a Linux host. The launcher is based on [AstroTuxLauncher](https://github.com/birdhimself/AstroTuxLauncher) and retains its [GNU GPL v3 license](#licenses).
 
 ## Home server access
 
@@ -74,6 +74,17 @@ The IDC reference design spreads game workers, management services, and storage 
 | Fleet operations | Monitor UDP packet loss, relay saturation, available endpoints, game readiness, and PVC attachment failures. Roll out game and service updates in batches and verify player reconnection and save integrity before expanding a rollout. |
 
 Production capacity and end-to-end multi-rack failover remain pending validation. Use the measured world count, join latency, and recovery results to set the supported limits for an IDC deployment.
+
+## Licenses
+
+| License | Repositories |
+| --- | --- |
+| [MIT](https://opensource.org/license/mit) | `orchestrator`, `astroctl`, `astro-api`, `astro-checker`, `astro-router`, `astroneeer-cluster` |
+| [GNU GPL v3](https://github.com/astroneer-cluster/astro-game-server/blob/main/LICENSE) (`GPL-3.0-only`) | `astro-game-server` (launcher) |
+
+We plan to make the remaining private repositories public. Each repository's `LICENSE` file contains the full terms.
+
+The ASTRONEER game, dedicated server binaries and third-party components remain subject to their own licenses.
 
 ## Get help
 
