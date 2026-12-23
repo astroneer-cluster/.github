@@ -1,10 +1,38 @@
 # Astroneer Cluster
 
-Self-host ASTRONEER dedicated servers on Linux. Astroneer Cluster combines a Wine-based launcher with Rust tooling for monitoring and operating multiple game worlds.
+Run ASTRONEER dedicated servers on Linux. Start a world with Docker Compose, or use K3s to manage multiple worlds with separate saves, access permissions and UDP endpoints.
 
-## Get started
+[Docker Compose](#run-a-server-with-docker-compose) · [K3s and astroctl](#manage-k3s-with-astroctl) · [한국어 운영 가이드](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/docs/astroctl.ko.md) · [Get help](#get-help)
 
-[Follow the Astro Game Server setup guide](https://github.com/astroneer-cluster/astro-game-server) to run the dedicated server on a Linux host. The launcher is based on [AstroTuxLauncher](https://github.com/birdhimself/AstroTuxLauncher) and retains its [GNU GPL v3 license](#licenses).
+## Run a server with Docker Compose
+
+[Astro Game Server](https://github.com/astroneer-cluster/astro-game-server) uses a Rust launcher to run the Windows dedicated server under Wine on Linux AMD64 and ARM64. For a new world, start with the [v0.1.0 Docker image](https://github.com/astroneer-cluster/astro-game-server/releases/tag/v0.1.0).
+
+```sh
+git clone --depth 1 --branch v0.1.0 https://github.com/astroneer-cluster/astro-game-server.git
+cd astro-game-server
+export ASTRO_IMAGE=ghcr.io/astroneer-cluster/astroneer-game-server:v0.1.0
+docker compose up -d --no-build game
+```
+
+The first start downloads the game. Compose stores the world in a named volume and publishes `8777/UDP` by default. Follow the [Compose setup guide](https://github.com/astroneer-cluster/astro-game-server#standalone-docker) to keep the image setting across sessions and [configure network access](#home-server-access) for players outside your home.
+
+## Manage K3s with astroctl
+
+Install [`@mirolab/astroctl`](https://www.npmjs.com/package/@mirolab/astroctl) with Node.js 22.14 or later. The TypeScript CLI includes the K3s templates for its release.
+
+```sh
+npm install -g @mirolab/astroctl
+astroctl cluster explain
+astroctl cluster install
+```
+
+`cluster explain` describes the expected namespaces and ports offline. `cluster install` prepares files under `~/.astroneer/cluster` and preserves existing settings. Both commands run locally without changing a cluster.
+
+- **Cluster administrators** can inspect a running cluster with `astroctl cluster ports --context NAME`. Use a context from `kubectl config get-contexts` and review the [K3s deployment guide](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/deploy/k3s/README.md) before applying a configuration.
+- **Game operators** can [sign in to the HTTPS API](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/cli/README.md#game-operators) with a token file and run `astroctl list` to see their server permissions. These commands require no Kubernetes credentials.
+
+[CLI source and usage](https://github.com/astroneer-cluster/astroneeer-cluster/tree/main/cli) · [Release notes](https://github.com/astroneer-cluster/astroneeer-cluster/releases)
 
 ## Home server access
 
@@ -35,11 +63,10 @@ Single-node K3s Playit v2 validation covered two worlds receiving external UDP a
 
 ![K3s layered architecture showing operator HTTPS requests, player UDP traffic, the per-server game and checker Pod, and persistent storage](https://raw.githubusercontent.com/astroneer-cluster/.github/main/profile/assets/cluster-architecture.png)
 
-- **Server management** gives operators an authenticated API to check status, view players and saves, and start or stop individual servers.
-- **Server checker** confirms when a world is ready and handles Remote Console (RCON) commands.
-- **Game routing** forwards UDP traffic to the selected server. On Kubernetes, each server uses its own persistent volume so its saves and configuration survive pod replacement.
-
-The project uses Docker Compose for local setups and K3s, a lightweight Kubernetes distribution, for cluster deployments.
+- [**astro-api**](https://github.com/astroneer-cluster/astro-api) authenticates operators and checks per-server permissions for status, players, saves and lifecycle commands.
+- [**astro-checker**](https://github.com/astroneer-cluster/astro-checker) confirms when a world is ready and handles Remote Console (RCON) commands.
+- [**astro-router**](https://github.com/astroneer-cluster/astro-router) starts and stops game workloads and forwards UDP traffic to the selected world.
+- [**astroneeer-cluster**](https://github.com/astroneer-cluster/astroneeer-cluster) contains the CLI, deployment templates and operating guides. Each Kubernetes game server gets its own persistent volume so its saves and settings survive Pod replacement.
 
 ## Kubernetes deployment
 
@@ -79,13 +106,16 @@ Production capacity and end-to-end multi-rack failover remain pending validation
 
 | License | Repositories |
 | --- | --- |
-| [MIT](https://opensource.org/license/mit) | `orchestrator`, `astroctl`, `astro-api`, `astro-checker`, `astro-router`, `astroneeer-cluster` |
+| [MIT](https://opensource.org/license/mit) | `orchestrator`, `astro-api`, `astro-checker`, `astro-router`, [`astroneeer-cluster`](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/LICENSE) (including `@mirolab/astroctl`) |
 | [GNU GPL v3](https://github.com/astroneer-cluster/astro-game-server/blob/main/LICENSE) (`GPL-3.0-only`) | `astro-game-server` (launcher) |
 
-We plan to make the remaining private repositories public. Each repository's `LICENSE` file contains the full terms.
+The launcher builds on [AstroTuxLauncher](https://github.com/birdhimself/AstroTuxLauncher). See the [upstream credits](https://github.com/astroneer-cluster/astro-game-server#license-and-upstream) and each repository's `LICENSE` file for details.
+
+We plan to make the remaining private repository public.
 
 The ASTRONEER game, dedicated server binaries and third-party components remain subject to their own licenses.
 
 ## Get help
 
-Report launcher bugs or request launcher features in [Astro Game Server Issues](https://github.com/astroneer-cluster/astro-game-server/issues).
+- For Docker Compose, Wine or launcher problems, open an [Astro Game Server issue](https://github.com/astroneer-cluster/astro-game-server/issues).
+- For `astroctl`, K3s templates or deployment problems, open an [Astroneer Cluster issue](https://github.com/astroneer-cluster/astroneeer-cluster/issues). Include the CLI version and the command you ran. Remove tokens, private keys and other credentials from logs.
