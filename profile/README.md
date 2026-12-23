@@ -6,6 +6,18 @@ Self-host ASTRONEER dedicated servers on Linux. Astroneer Cluster combines a Win
 
 [Follow the Astro Game Server setup guide](https://github.com/astroneer-cluster/astro-game-server) to run the dedicated server on a Linux host. The public launcher is based on [AstroTuxLauncher](https://github.com/birdhimself/AstroTuxLauncher) and retains its [GPL-3.0 license](https://github.com/astroneer-cluster/astro-game-server/blob/main/LICENSE).
 
+## Home server access
+
+Players outside your home network need a reachable public IPv4 address and UDP port. For a server behind a home router, set up UDP port forwarding or use a tunnel that provides a public UDP endpoint.
+
+![Home server access from the internet. Direct game traffic goes to the router's public IPv4 and is forwarded to the private game entry. With Playit.gg or another UDP relay, a local agent opens an outbound tunnel and delivers game packets to the same private entry.](https://raw.githubusercontent.com/astroneer-cluster/.github/main/profile/assets/home-server-network.png)
+
+- **Router port forwarding.** With a reachable public WAN IPv4, forward the game's assigned UDP port (commonly `8777/UDP`) to a stable LAN address and allow it through the router and host firewalls. For Compose, target the host's published game port. For Kubernetes, target the LAN-reachable UDP ingress that leads to the relay Service. A home router rule alone cannot open an upstream CGNAT mapping. [Router port forwarding guide](https://www.tp-link.com/uk/support/faq/785/)
+- **Playit.gg tunnel.** The project provides a Playit.gg integration for K3s. A local agent opens an outbound connection, and players use the public IPv4 and UDP port assigned by Playit. Point the tunnel at the private game origin. In the project's Playit profile, use the assigned UDP port throughout the route and advertise that endpoint in PlayFab. This route works without inbound port forwarding on the home router. [Playit.gg](https://playit.gg/)
+- **Other UDP tunnels.** A public VPS with a UDP-capable reverse proxy such as frp can provide the public endpoint. Verify that game packets and replies follow the same public IPv4 and UDP port, then test PlayFab registration and a Steam join from outside the LAN. Keep management and RCON on their separate access paths. [frp UDP documentation](https://gofrp.org/en/docs/features/tcp-udp/)
+
+Single-node K3s Playit v2 validation covered two worlds receiving external UDP and registering in PlayFab. It also verified a Steam rejoin and restored gameplay progress after replacing one world's Pod on its original PVC.
+
 ## How the cluster works
 
 ![K3s layered architecture showing operator HTTPS requests, player UDP traffic, the per-server game and checker Pod, and persistent storage](https://raw.githubusercontent.com/astroneer-cluster/.github/main/profile/assets/cluster-architecture.png)
@@ -25,6 +37,23 @@ The project ships K3s manifests. The MicroK8s 1.35+ column shows how to adapt th
 - **HTTPS management.** Supply a TLS Secret for the management hostname. For MicroK8s, match the Ingress class and entry point to the installed Traefik controller and update the API NetworkPolicy selectors for that controller. [K3s networking](https://docs.k3s.io/networking/networking-services) · [MicroK8s ingress add-on](https://canonical.com/microk8s/docs/addon-ingress)
 - **Game UDP.** The relay Services are private by default. For external players, configure a site UDP load balancer and allow its traffic in the relay NetworkPolicy. Use one IP per world when each uses UDP 8777, or assign distinct ports on a shared IP. For separate IPs on the same K3s node and UDP port, use a controller that supports separate virtual IPs, such as MetalLB in place of ServiceLB. [K3s ServiceLB](https://docs.k3s.io/networking/networking-services#service-load-balancer) · [MicroK8s MetalLB add-on](https://canonical.com/microk8s/docs/addon-metallb)
 - **World storage.** Use `local-path` on K3s or select `microk8s-hostpath` on MicroK8s for single-node storage. These StorageClasses bind world data to a node. Use replicated CSI storage if worlds need to move between nodes. [K3s storage](https://docs.k3s.io/add-ons/storage) · [MicroK8s hostpath storage](https://canonical.com/microk8s/docs/addon-hostpath-storage)
+
+## IDC game hosting on Kubernetes
+
+The IDC reference design spreads game workers, management services, and storage across racks. Each world runs as one StatefulSet with at most one active game Pod. Hosting more worlds means adding worker capacity and reserving more UDP endpoints. The project ships a multi-node K3s starting overlay that expects a site-provided `astro-worlds` StorageClass. Its management overlay deploys one API replica and one controller. The topology below shows the infrastructure needed to move toward a highly available IDC deployment.
+
+![IDC game hosting across racks. Restricted HTTPS reaches management API replicas. Public game UDP enters through the filtered IDC edge and load balancer. One router Lease holder scales game workloads. Each world has one game Pod and a retained PVC on replicated CSI storage.](https://raw.githubusercontent.com/astroneer-cluster/.github/main/profile/assets/idc-kubernetes-hosting.png)
+
+| Area | IDC design and validation |
+| --- | --- |
+| Public UDP edge | Budget public IPv4 addresses and UDP ports per world. Place upstream DDoS protection in front of an IDC UDP load balancer, such as an appliance or MetalLB with BGP peering to the site's routers. Verify session distribution, source and reply addresses, and Steam reconnection after a relay or uplink failure. [MetalLB BGP behavior](https://metallb.io/concepts/bgp/) · [Kubernetes source IP](https://kubernetes.io/docs/tutorials/services/source-ip/) |
+| Management and control | Use an HA Kubernetes control plane and etcd quorum across independent failure domains. Spread `astro-api` replicas and router controller candidates across racks. Use one Lease holder for lifecycle writes. Provide a policy-enforcing CNI, scoped RBAC and admission, and restricted HTTPS access for operators. [HA control plane](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/high-availability/) · [Leases](https://kubernetes.io/docs/concepts/architecture/leases/) |
+| Worker capacity | Measure per-world CPU, memory, and disk I/O under representative player and save activity. Set requests from those measurements, spread workloads across racks, and reserve capacity for a rack outage. Load-test startup bursts, simultaneous joins, UDP packets per second, API pressure, and the available endpoint pool. [Resource management](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/) · [Large-cluster guidance](https://kubernetes.io/docs/setup/best-practices/cluster-large/) |
+| World storage | Replicate retained PVCs across rack failure domains with a suitable CSI provider. Prevent the former Pod from writing before reattaching its volume. Keep off-site backups and measure restore time, save loss, and Steam rejoin time after a real worker or rack failure. |
+| Customer isolation | Give operators and customers scoped credentials and per-server permissions. For distinct customer trust boundaries, define network isolation and resource quotas, and evaluate separate clusters where stronger isolation is required. [Kubernetes multi-tenancy](https://kubernetes.io/docs/concepts/security/multi-tenancy/) |
+| Fleet operations | Monitor UDP packet loss, relay saturation, available endpoints, game readiness, and PVC attachment failures. Roll out game and service updates in batches and verify player reconnection and save integrity before expanding a rollout. |
+
+Production capacity and end-to-end multi-rack failover remain pending validation. Use the measured world count, join latency, and recovery results to set the supported limits for an IDC deployment.
 
 ## Get help
 
