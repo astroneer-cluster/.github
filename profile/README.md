@@ -16,10 +16,15 @@ Players outside your home network need a reachable public IPv4 address and UDP p
 
 ### UDP tunnel with Playit.gg
 
+> [!WARNING]
+> **The IPv4 address and UDP port advertised to PlayFab must exactly match the tunnel provider's public endpoint.** Use the provider's assigned public IPv4 and public UDP port. The LAN IP or Kubernetes ClusterIP belongs in the tunnel's private origin settings. A mismatch can cause Steam joins to fail even when the tunnel is online.
+>
+> If Playit assigns `192.0.2.55:35769` over UDP, advertise that exact IPv4 and port to PlayFab. In the project's K3s Playit profile, also use the assigned UDP port at every hop from the tunnel origin through the game listener.
+
 ![The Steam client exchanges game traffic with a public UDP relay. A local agent opens an outbound tunnel to that relay and forwards UDP to the private game origin.](https://raw.githubusercontent.com/astroneer-cluster/.github/main/profile/assets/udp-tunnel-flow.png)
 
 1. Run the Playit agent where it can reach the private game endpoint. The agent opens the outbound tunnel without an inbound port-forwarding rule on the home router. [Playit.gg](https://playit.gg/)
-2. Create a **UDP** tunnel and set its origin to the Compose host's published game port or the K3s relay Service's private IPv4 and UDP port. With the project's K3s Playit profile, use the allocated UDP port throughout the route and advertise the public IPv4 and port in PlayFab.
+2. Create a **UDP** tunnel and set its origin to the Compose host's published game port or the K3s relay Service's private IPv4 and UDP port.
 3. Share the tunnel's public IPv4 and UDP port with players. Test a Steam join from outside the home network.
 
 A public VPS running a UDP reverse proxy such as frp can provide the same public-to-private path. Keep management and RCON on separate access paths. [frp UDP documentation](https://gofrp.org/en/docs/features/tcp-udp/)
