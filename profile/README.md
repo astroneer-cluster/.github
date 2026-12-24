@@ -2,7 +2,20 @@
 
 Run ASTRONEER dedicated servers on Linux. Start a world with Docker Compose, or use K3s to manage multiple worlds with separate saves, access permissions and UDP endpoints.
 
-[Docker Compose](#run-a-server-with-docker-compose) · [K3s and astroctl](#manage-k3s-with-astroctl) · [한국어 운영 가이드](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/docs/astroctl.ko.md) · [Get help](#get-help)
+[Ubuntu and WSL 2](#install-on-ubuntu-or-wsl-2) · [Docker Compose](#run-a-server-with-docker-compose) · [K3s and astroctl](#manage-k3s-with-astroctl) · [한국어 운영 가이드](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/docs/astroctl.ko.md) · [Get help](#get-help)
+
+## Install on Ubuntu or WSL 2
+
+One command installs K3s, astroctl, the Playit agent and one or two game servers on Ubuntu 24.04 (x86_64), either under WSL 2 or installed directly.
+
+1. Create a [Playit](https://playit.gg) agent and one UDP tunnel per server with [these tunnel settings](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/docs/ubuntu-setup.ko.md#2-playit-설정).
+2. In Ubuntu, run the installer as a regular user with `sudo` rights.
+
+```sh
+curl -fsSL https://github.com/astroneer-cluster/astroneeer-cluster/releases/latest/download/ubuntu-setup.sh | bash
+```
+
+The installer asks in Korean for the Playit key, server names and passwords, then shows a summary and waits for confirmation before it sets up K3s. To read the script first or run it without prompts, see the [installation options](https://github.com/astroneer-cluster/astroneeer-cluster#install-everything-on-ubuntu-or-wsl-2). [설치 매뉴얼 (Korean)](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/docs/ubuntu-setup.ko.md)
 
 ## Run a server with Docker Compose
 
@@ -19,7 +32,7 @@ The first start downloads the game. Compose stores the world in a named volume a
 
 ## Manage K3s with astroctl
 
-Install [`@mirolab/astroctl`](https://www.npmjs.com/package/@mirolab/astroctl) with Node.js 22.14 or later. The TypeScript CLI includes the K3s templates for its release.
+To work with an existing cluster, install only the [`@mirolab/astroctl`](https://www.npmjs.com/package/@mirolab/astroctl) CLI with Node.js 22.14 or later. It includes the K3s templates for its release.
 
 ```sh
 npm install -g @mirolab/astroctl
@@ -57,8 +70,6 @@ Players outside your home network need a reachable public IPv4 address and UDP p
 
 A public VPS running a UDP reverse proxy such as frp can provide the same public-to-private path. Keep management and RCON on separate access paths. [frp UDP documentation](https://gofrp.org/en/docs/features/tcp-udp/)
 
-Single-node K3s Playit v2 validation covered two worlds receiving external UDP and registering in PlayFab. It also verified a Steam rejoin and restored gameplay progress after replacing one world's Pod on its original PVC.
-
 ## How the cluster works
 
 ![K3s layered architecture showing operator HTTPS requests, player UDP traffic, the per-server game and checker Pod, and persistent storage](https://raw.githubusercontent.com/astroneer-cluster/.github/main/profile/assets/cluster-architecture.png)
@@ -82,8 +93,7 @@ The project ships K3s manifests. The MicroK8s 1.35+ column shows how to adapt th
 
 The project’s multi-node overlay requests `astro-worlds` for each world PVC. The site operator supplies that StorageClass and chooses its replicated CSI backend.
 
-- **K3s and Longhorn.** The project used Longhorn 1.13.1 with the V1 engine in an isolated two-VM K3s lab. After a graceful shutdown, the same test PVC reattached on the other node and the replacement Pod read the original data. Game-node failure, blocking writes from the old node during a fault, and restoring an off-cluster backup remain open checks. Longhorn is installed separately in `longhorn-system`. [K3s Longhorn setup](https://docs.k3s.io/add-ons/storage#setting-up-longhorn)
-- **MicroK8s and OpenEBS.** Canonical provides OpenEBS Mayastor as an optional replicated-storage add-on in the `mayastor` namespace. For this project, Mayastor is an option to evaluate for `astro-worlds`, with integration and recovery testing still pending. OpenEBS LocalPV volumes stay on one node. [MicroK8s Mayastor add-on](https://canonical.com/microk8s/docs/addon-mayastor) · [OpenEBS storage modes](https://openebs.io/docs/)
+Longhorn moved a world volume between two K3s nodes in an isolated lab after a graceful shutdown. Recovery from a node failure and from an off-cluster backup is not verified yet. See the [multi-node design](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/docs/kubernetes-multinode.md) and the [K3s Longhorn setup](https://docs.k3s.io/add-ons/storage#setting-up-longhorn).
 
 ## IDC game hosting on Kubernetes
 
