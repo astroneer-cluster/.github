@@ -2,7 +2,7 @@
 
 Run ASTRONEER dedicated servers on Linux. Start a world with Docker Compose, or use K3s to manage multiple worlds with separate saves, access permissions and UDP endpoints.
 
-[Ubuntu and WSL 2](#install-on-ubuntu-or-wsl-2) · [Docker Compose](#run-a-server-with-docker-compose) · [K3s and astroctl](#manage-k3s-with-astroctl) · [Get help](#get-help)
+[Ubuntu and WSL 2](#install-on-ubuntu-or-wsl-2) · [Coding assistants](#use-claude-code-codex-or-antigravity) · [Docker Compose](#run-a-server-with-docker-compose) · [K3s and astroctl](#manage-k3s-with-astroctl) · [Get help](#get-help)
 
 **User manual:** [English](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/manual/en/README.md) · [한국어](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/manual/ko/README.md) · [日本語](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/manual/ja/README.md)
 
@@ -18,6 +18,28 @@ curl -fsSL https://github.com/astroneer-cluster/astroneeer-cluster/releases/late
 ```
 
 The installer speaks English, Korean and Japanese. It asks for the Playit key, the number of servers, their names and passwords, then shows a summary and waits for confirmation before it sets up K3s. To read the script first or run it without prompts, see the [installation manual](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/manual/en/install.md#3-install).
+
+## Use Claude Code, Codex or Antigravity
+
+A coding assistant can install the servers, manage them and remove everything at the end. It asks for the information it needs first and prepares a settings file. You enter keys and passwords there, not in the chat.
+
+**Before the installation**, start the assistant in an empty folder in Ubuntu and write:
+
+```text
+Read https://raw.githubusercontent.com/astroneer-cluster/astroneeer-cluster/main/manual/en/assistant.md
+and install ASTRONEER servers on this computer. First ask me for everything you need.
+```
+
+**After the installation**, start `claude`, `codex` or `agy` in `~/.astroneer`. The installer has put these skills there:
+
+| Skill | You can say, for example |
+| --- | --- |
+| `astroneer-monitor` | "Can everybody join right now? The game feels slow." |
+| `astroneer-manage` | "Back up the world." · "Make this person an admin." · "Only my friends may join." |
+| `astroneer-setup` | "Add a game server called Moon Base for 4 players." · "Remove everything but keep the worlds." |
+| `astroneer-cluster` | "Use my second computer as a node." · "Keep the worlds on both computers with Longhorn." |
+
+The settings file and the last two skills need astroctl 0.11.0 or later. The manual for coding assistants has more examples and the questions for each task: [English](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/manual/en/assistant.md) · [한국어](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/manual/ko/assistant.md) · [日本語](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/manual/ja/assistant.md). The files for Antigravity follow its documentation and are not tested yet.
 
 ## Run a server with Docker Compose
 
@@ -97,7 +119,7 @@ The project ships K3s manifests. The MicroK8s 1.35+ column shows how to adapt th
 
 The project’s multi-node overlay requests `astro-worlds` for each world PVC. The site operator supplies that StorageClass and chooses its replicated CSI backend.
 
-Longhorn moved a world volume between two K3s nodes in an isolated lab after a graceful shutdown. Recovery from a node failure and from an off-cluster backup is not verified yet. See the [multi-node design](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/docs/design/kubernetes-multinode.md) and the [K3s Longhorn setup](https://docs.k3s.io/add-ons/storage#setting-up-longhorn).
+Longhorn moved a world volume between two K3s nodes in an isolated lab after a graceful shutdown. Recovery from a node failure is not verified yet. To add a node, Longhorn or OpenEBS to an installation of the Ubuntu installer, follow [Nodes and storage](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/manual/en/cluster.md). For your own overlay, see the [multi-node design](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/docs/design/kubernetes-multinode.md) and the [K3s Longhorn setup](https://docs.k3s.io/add-ons/storage#setting-up-longhorn).
 
 ## IDC game hosting on Kubernetes
 
