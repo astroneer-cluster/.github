@@ -2,20 +2,22 @@
 
 Run ASTRONEER dedicated servers on Linux. Start a world with Docker Compose, or use K3s to manage multiple worlds with separate saves, access permissions and UDP endpoints.
 
-[Ubuntu and WSL 2](#install-on-ubuntu-or-wsl-2) · [Docker Compose](#run-a-server-with-docker-compose) · [K3s and astroctl](#manage-k3s-with-astroctl) · [한국어 운영 가이드](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/docs/astroctl.ko.md) · [Get help](#get-help)
+[Ubuntu and WSL 2](#install-on-ubuntu-or-wsl-2) · [Docker Compose](#run-a-server-with-docker-compose) · [K3s and astroctl](#manage-k3s-with-astroctl) · [Get help](#get-help)
+
+**User manual:** [English](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/manual/en/README.md) · [한국어](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/manual/ko/README.md) · [日本語](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/manual/ja/README.md)
 
 ## Install on Ubuntu or WSL 2
 
-One command installs K3s, astroctl, the Playit agent and one or two game servers on Ubuntu 24.04 (x86_64), either under WSL 2 or installed directly.
+One command installs K3s, astroctl, the Playit agent and as many game servers as you choose on Ubuntu 24.04 (x86_64), either under WSL 2 or installed directly. Ubuntu 26.04 is supported under WSL 2 with one node.
 
-1. Create a [Playit](https://playit.gg) agent and one UDP tunnel per server with [these tunnel settings](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/docs/ubuntu-setup.ko.md#2-playit-설정).
+1. Create a [Playit](https://playit.gg) agent and one UDP port per server, as one tunnel with several ports or as separate tunnels, with [these tunnel settings](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/manual/en/install.md#2-set-up-playit).
 2. In Ubuntu, run the installer as a regular user with `sudo` rights.
 
 ```sh
 curl -fsSL https://github.com/astroneer-cluster/astroneeer-cluster/releases/latest/download/ubuntu-setup.sh | bash
 ```
 
-The installer asks in Korean for the Playit key, server names and passwords, then shows a summary and waits for confirmation before it sets up K3s. To read the script first or run it without prompts, see the [installation options](https://github.com/astroneer-cluster/astroneeer-cluster#install-everything-on-ubuntu-or-wsl-2). [설치 매뉴얼 (Korean)](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/docs/ubuntu-setup.ko.md)
+The installer speaks English, Korean and Japanese. It asks for the Playit key, the number of servers, their names and passwords, then shows a summary and waits for confirmation before it sets up K3s. To read the script first or run it without prompts, see the [installation manual](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/manual/en/install.md#3-install).
 
 ## Run a server with Docker Compose
 
@@ -43,9 +45,9 @@ astroctl cluster install
 `cluster explain` describes the expected namespaces and ports offline. `cluster install` prepares files under `~/.astroneer/cluster` and preserves existing settings. Both commands run locally without changing a cluster.
 
 - **Cluster administrators** can inspect a running cluster with `astroctl cluster ports --context NAME`. Use a context from `kubectl config get-contexts` and review the [K3s deployment guide](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/deploy/k3s/README.md) before applying a configuration.
-- **Game operators** can [sign in to the HTTPS API](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/cli/README.md#game-operators) with a token file and run `astroctl list` to see their server permissions. These commands require no Kubernetes credentials.
+- **Game operators** can [sign in to the HTTPS API](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/manual/en/astroctl.md#sign-in) with a token file and run `astroctl list` to see their server permissions. These commands require no Kubernetes credentials.
 
-[CLI source and usage](https://github.com/astroneer-cluster/astroneeer-cluster/tree/main/cli) · [Release notes](https://github.com/astroneer-cluster/astroneeer-cluster/releases)
+[All commands](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/manual/en/astroctl.md) · [CLI source](https://github.com/astroneer-cluster/astroneeer-cluster/tree/main/cli) · [Release notes](https://github.com/astroneer-cluster/astroneeer-cluster/releases)
 
 ## Home server access
 
@@ -77,7 +79,9 @@ A public VPS running a UDP reverse proxy such as frp can provide the same public
 - [**astro-api**](https://github.com/astroneer-cluster/astro-api) authenticates operators and checks per-server permissions for status, players, saves and lifecycle commands.
 - [**astro-checker**](https://github.com/astroneer-cluster/astro-checker) confirms when a world is ready and handles Remote Console (RCON) commands.
 - [**astro-router**](https://github.com/astroneer-cluster/astro-router) starts and stops game workloads and forwards UDP traffic to the selected world.
-- [**astroneeer-cluster**](https://github.com/astroneer-cluster/astroneeer-cluster) contains the CLI, deployment templates and operating guides. Each Kubernetes game server gets its own persistent volume so its saves and settings survive Pod replacement.
+- [**astroneeer-cluster**](https://github.com/astroneer-cluster/astroneeer-cluster) contains the Ubuntu installer, the CLI, deployment templates and the user manual. Each Kubernetes game server gets its own persistent volume so its saves and settings survive Pod replacement.
+- [**astro-game-server**](https://github.com/astroneer-cluster/astro-game-server) provides the Rust launcher and the game image. New servers of the Ubuntu installer use it.
+- [**astro-wine**](https://github.com/astroneer-cluster/astro-wine) builds Wine base images for `amd64` and `arm64`. No released game image uses them yet.
 
 ## Kubernetes deployment
 
@@ -93,7 +97,7 @@ The project ships K3s manifests. The MicroK8s 1.35+ column shows how to adapt th
 
 The project’s multi-node overlay requests `astro-worlds` for each world PVC. The site operator supplies that StorageClass and chooses its replicated CSI backend.
 
-Longhorn moved a world volume between two K3s nodes in an isolated lab after a graceful shutdown. Recovery from a node failure and from an off-cluster backup is not verified yet. See the [multi-node design](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/docs/kubernetes-multinode.md) and the [K3s Longhorn setup](https://docs.k3s.io/add-ons/storage#setting-up-longhorn).
+Longhorn moved a world volume between two K3s nodes in an isolated lab after a graceful shutdown. Recovery from a node failure and from an off-cluster backup is not verified yet. See the [multi-node design](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/docs/design/kubernetes-multinode.md) and the [K3s Longhorn setup](https://docs.k3s.io/add-ons/storage#setting-up-longhorn).
 
 ## IDC game hosting on Kubernetes
 
