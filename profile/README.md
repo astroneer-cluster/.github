@@ -34,12 +34,12 @@ and install ASTRONEER servers on this computer. First ask me for everything you 
 
 | Skill | You can say, for example |
 | --- | --- |
-| `astroneer-monitor` | "Can everybody join right now? The game feels slow." |
-| `astroneer-manage` | "Back up the world." · "Make this person an admin." · "Only my friends may join." |
+| `astroneer-monitor` | "Are there updates for astroctl or the Docker images?" · "Can everybody join right now? The game feels slow." |
+| `astroneer-manage` | "Back up the world." · "Make this person an admin." · "Delete just the factory server and its world after backup." |
 | `astroneer-setup` | "Add a game server called Moon Base for 4 players." · "Remove everything but keep the worlds." |
 | `astroneer-cluster` | "Use my second computer as a node." · "Keep the worlds on both computers with Longhorn." |
 
-The settings file and the last two skills need astroctl 0.11.0 or later. The manual for coding assistants has more examples and the questions for each task: [English](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/manual/en/assistant.md) · [한국어](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/manual/ko/assistant.md) · [日本語](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/manual/ja/assistant.md). The files for Antigravity follow its documentation and are not tested yet.
+Update checks and individual deletion need astroctl 0.12.0 or later. After updating the CLI, run `astroctl init` as the installation owner to refresh the skills. The assistant checks the backup and asks for approval before deletion. [English](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/manual/en/assistant.md) · [한국어](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/manual/ko/assistant.md) · [日本語](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/manual/ja/assistant.md)
 
 ## Run a server with Docker Compose
 
@@ -67,6 +67,8 @@ astroctl cluster install
 `cluster explain` describes the expected namespaces and ports offline. `cluster install` prepares files under `~/.astroneer/cluster` and preserves existing settings. Both commands run locally without changing a cluster.
 
 - **Cluster administrators** can inspect a running cluster with `astroctl cluster ports --context NAME`. Use a context from `kubectl config get-contexts` and review the [K3s deployment guide](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/deploy/k3s/README.md) before applying a configuration.
+- **Updates** for the CLI and approved images are listed by `astroctl updates --context NAME`. [Check for updates](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/manual/en/astroctl.md#check-for-updates)
+- **Server removal** starts with `astroctl delete factory --context NAME` to preview the plan. Applying it requires a maintenance window for all servers and verifies a backup before removing the selected world. [Delete a single server](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/manual/en/astroctl.md#delete-a-single-server)
 - **Game operators** can [sign in to the HTTPS API](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/manual/en/astroctl.md#sign-in) with a token file and run `astroctl list` to see their server permissions. These commands require no Kubernetes credentials.
 
 [All commands](https://github.com/astroneer-cluster/astroneeer-cluster/blob/main/manual/en/astroctl.md) · [CLI source](https://github.com/astroneer-cluster/astroneeer-cluster/tree/main/cli) · [Release notes](https://github.com/astroneer-cluster/astroneeer-cluster/releases)
